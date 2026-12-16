@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from "react";
+import { FC, useCallback, useEffect, useState } from "react";
 import { RiverInfo } from "../../gauges";
 import { CardLayout } from "./cardLayout";
 
@@ -28,15 +28,23 @@ export const getGaugeInfo = async (gaugeNumber: string) => {
     }
   );
   
-  const data: EidResult[] = await response.json();
-  
+  if (!response.ok) {
+    throw new Error(`EID request failed: ${response.status}`);
+  }
+
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error("Expected an array of EID readings");
+  }
+
   const x: string[] = [];
   const y: number[] = [];
 
-  data.forEach((item) => {
-    if (item.flowValue >= 0) {
+  data.forEach((item: EidResult) => {
+    if (Number.isFinite(item?.flowValue) && item.flowValue >= 0) {
       // Parse the date (assumes it's in local time) and format as ISO string without timezone
       const date = new Date(item.dateTime);
+      if (Number.isNaN(date.getTime())) return;
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
@@ -50,6 +58,10 @@ export const getGaugeInfo = async (gaugeNumber: string) => {
     }
   });
 
+  if (!y.length) {
+    throw new Error("No usable EID readings");
+  }
+
   return {
     observedX: x.reverse(),
     observedY: y.reverse(),
@@ -62,37 +74,24 @@ export const EidCard: FC<IProps> = ({ gauge, toggleGauge }) => {
   const [observedX, setObservedX] = useState<string[]>([]);
   const [observedY, setObservedY] = useState<number[]>([]);
 
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
+    setIsLoading(true);
+    setIsError(false);
     try {
-        setIsLoading(true);
-        const data = await getGaugeInfo(gauge.number);
-        setObservedX(data.observedX);
-        setObservedY(data.observedY);
-        setIsLoading(false);
-      } catch (e) {
-        console.error("Error fetching EID data:", e);
-        setIsLoading(false);
-        setIsError(true);
-      }
-  }
+      const data = await getGaugeInfo(gauge.number);
+      setObservedX(data.observedX);
+      setObservedY(data.observedY);
+    } catch (e) {
+      console.warn("Error fetching EID data:", e);
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [gauge.number]);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        const data = await getGaugeInfo(gauge.number);
-        setObservedX(data.observedX);
-        setObservedY(data.observedY);
-        setIsLoading(false);
-      } catch (e) {
-        console.error("Error fetching EID data:", e);
-        setIsLoading(false);
-        setIsError(true);
-      }
-    };
-
-    fetchData();
-  }, [gauge?.number]);
+    refreshData();
+  }, [refreshData]);
 
   return (
     <CardLayout

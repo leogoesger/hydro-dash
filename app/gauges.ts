@@ -79,6 +79,20 @@ export const defaultGauges: RiverInfo[] = [
     weatherUrl: "https://api.weather.gov/gridpoints/STO/59,128/forecast"
   },
   {
+    number: "F56",
+    name: "N. Feather - Cresta",
+    region: "N. Sierra",
+    description: "Length: 3 miles.",
+    min: 400,
+    max: 3000,
+    awLink:
+      "https://www.americanwhitewater.org/content/River/view/river-detail/197/main",
+    type: "aw",
+    displayGauge: true,
+    weatherUrl: "https://api.weather.gov/gridpoints/EKA/96,99/forecast",
+    gaugeSource: "CDEC"
+  },
+  {
     number: "TRRN2",
     type: "noaa",
     name: "Truckee - Reno",
