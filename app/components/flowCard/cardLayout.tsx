@@ -89,19 +89,21 @@ export const CardLayout: FC<IProps> = ({
         id="panel1-header"
       >
         <div>
-          {isLoading
-            ? "❓"
-            : getEmoji(
-                observedY[observedY.length - 1],
-                forecastedY || null,
-                gauge.min,
-                gauge.max,
-              )}{" "}
-          {isError
-            ? "Cannot load gauge"
-            : isLoading
-              ? "Loading ..."
-              : gauge.name}
+          {isLoading ? (
+            "❓ Loading ..."
+          ) : (
+            <>
+              {isError
+                ? "❌"
+                : getEmoji(
+                    observedY[observedY.length - 1],
+                    forecastedY || null,
+                    gauge.min,
+                    gauge.max,
+                  )}{" "}
+              {gauge.name}
+            </>
+          )}
         </div>
       </AccordionSummary>
       <AccordionDetails style={{ position: "relative" }}>
